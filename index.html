@@ -1578,6 +1578,18 @@ function moSave(){
   const nextP=stepsOf(nc).filter(x=>canDo(nc,x)).map(x=>pOf(nc,x.role)).filter(p=>p!==me.n);
   alertBox('已完成'+(nextP.length?'，已通知 '+[...new Set(nextP)].join('、'):''))}
 // ---- 4. 應收帳款（v1.4：誰寫的進度、快速設提醒、複製催款、作廢要寫原因、可選月份匯出）----
+function telegramReconcileCard(){
+  const instructions = [
+    '【會計任務｜診所匯款沖帳】',
+    '1. 在客服系統的應收列表核對戶名、合約別、金額與待沖狀態。只有一筆符合才繼續；不符或多筆先確認。',
+    '2. 核對備註與入帳日，再到客服系統沖帳；不修改 ERP。',
+    '3. 儲存後確認同一筆顯示「款項已收」。只有備註符合通知條件且收件人已確認，才另外通知。'
+  ].join('\n');
+  const url = new URL('https://t.me/share/url');
+  url.searchParams.set('url','https://minid57.github.io/operations-platform-demo/');
+  url.searchParams.set('text',instructions);
+  return `<div class="src"><b>沖帳任務｜交給會計</b>　<a class="btn ghost sm" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">用 Telegram 分享操作步驟</a><div style="margin-top:6px">由你在 Telegram 選收件人並送出；草稿不包含客戶、金額或帳號資料。</div></div>`;
+}
 function arPage7(){
   const V=arVisible(),cu=arCust,lc=s=>String(s||'').toLowerCase();const canPay=canAR();
   const pass=r=>(!av.sales||cu(r).sales===av.sales)&&(!av.region||regOf(cu(r).area)===av.region)&&(!av.co||r.co===av.co)&&(!av.q||lc([cu(r).id,cu(r).name,r.doc,r.key||'',r.cid||''].join('|')).includes(lc(av.q)));
@@ -1612,6 +1624,7 @@ function arPage7(){
   const mo=[-3,-2,-1,0,1,2].map(n=>addMonth(today.slice(0,6)+'/01',n).slice(0,6)),curM=av.month||today.slice(0,6);
   return `<h2>4. 應收帳款</h2><div class="sub">所有應收在同一頁，業務、行政、主管看到同一個數字。統計日：${today}${me.sales?'｜業務只看到自己的客戶':''}</div>
   <div class="src">資料怎麼來：新開業＝合約建立時自動算各期（軟體、弱電＝訂金 30%（簽約 7 天）／二期 50%（裝機日前 30 天）／尾款 20%；硬體＝報價單有效日前付清全款；代辦＝簽約 50%／結案 50%）｜維護合約＝年繳，每年到期前 30 天自動產生下一期｜一般銷貨＝通知中心匯出的應收款代入｜收款狀態＝每晚 7 點從通知中心匯入，新開業、維護合約的款項會自動對到合約，不會重複算</div>
+  ${canPay&&(av.pay>=0||V.some(r=>r.pend))?telegramReconcileCard():''}
   ${canPay?arImportBox()+arPendBox()+`<div style="margin:-4px 0 12px"><button class="btn ghost sm" data-act="ar-addform">${av.add?'收起':'＋ 手動新增應收（維護合約、一般銷貨、待補合約的訂金）'}</button> <button class="btn ghost sm" data-act="ar-weekly">${av.weekly?'收起週報':'產生週報文字（依業務分組，貼群組 @All）'}</button></div>${av.add?arAddForm():''}${av.weekly?arWeekly():''}`:''}<div class="tiles">${tiles}</div>
   <div class="tabs"><button data-act="ar-tab" data-k="late" class="${isLate?'on':''}">逾期</button><button data-act="ar-tab" data-k="due" class="${!isLate?'on':''}">未到期</button></div>
   <div class="tabs" style="margin-top:-4px;flex-wrap:wrap">${ARCAT.map(c=>`<button data-act="ar-cat" data-k="${c}" class="${av.cat===c?'on':''}" style="padding:4px 14px;font-size:13px">${c}（${cnt(av.tab,c)}）</button>`).join('')}</div>
